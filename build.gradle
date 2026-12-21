@@ -211,8 +211,6 @@ shadowJar {
     archiveClassifier.set(null)
     mergeServiceFiles()
     zip64 = true
-    // aws-crt natives load only on Linux glibc x86_64 and aarch64, drop every other OS and arch.
-    exclude "osx/**", "windows/**", "freebsd/**", "linux/*/musl/**", "linux/armv6/**", "linux/armv7/**", "linux/x86_32/**"
 }
 
 /**********************************************************************************************************************\
