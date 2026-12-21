@@ -54,10 +54,12 @@ dependencies {
     implementation platform("org.apache.iceberg:iceberg-bom:1.12.0")
     implementation "org.apache.iceberg:iceberg-api"
     implementation "org.apache.iceberg:iceberg-core"
-    implementation "org.apache.iceberg:iceberg-data"
-    implementation "org.apache.iceberg:iceberg-parquet"
     implementation "org.apache.iceberg:iceberg-aws"
-    implementation "org.apache.iceberg:iceberg-aws-bundle"
+    implementation "software.amazon.awssdk:s3"
+    implementation "software.amazon.awssdk:sts"
+    implementation "software.amazon.awssdk:kms"
+    implementation "software.amazon.awssdk:sso"
+    implementation "software.amazon.awssdk:apache5-client"
 
     // Minimal Hadoop support with aggressive exclusions for Parquet/Hive compatibility
     implementation("org.apache.hadoop:hadoop-common:3.5.0") {
@@ -74,6 +76,13 @@ dependencies {
         exclude group: "ch.qos.reload4j", module: "reload4j"
         exclude group: "org.eclipse.jetty"
         exclude group: "com.sun.jersey"
+        exclude group: "org.glassfish.jersey"
+        exclude group: "org.glassfish.jersey.core"
+        exclude group: "org.glassfish.jersey.containers"
+        exclude group: "org.bouncycastle"
+        exclude group: "io.netty"
+        exclude group: "com.jcraft", module: "jsch"
+        exclude group: "dnsjava", module: "dnsjava"
         exclude group: "org.apache.kerby"
         exclude group: "org.apache.curator"
         exclude group: "org.apache.zookeeper"
@@ -82,7 +91,7 @@ dependencies {
 }
 
 configurations.all {
-    // SEC-0370: snappy-java comes via parquet-hadoop and hadoop-common, remove once the Kestra platform ships >= 1.1.10.9.
+    // SEC-0370: snappy-java comes via hadoop-common, remove once the Kestra platform ships >= 1.1.10.9.
     resolutionStrategy.force 'org.xerial.snappy:snappy-java:1.1.10.12'
 }
 
@@ -202,6 +211,8 @@ shadowJar {
     archiveClassifier.set(null)
     mergeServiceFiles()
     zip64 = true
+    // aws-crt natives load only on Linux glibc x86_64 and aarch64, drop every other OS and arch.
+    exclude "osx/**", "windows/**", "freebsd/**", "linux/*/musl/**", "linux/armv6/**", "linux/armv7/**", "linux/x86_32/**"
 }
 
 /**********************************************************************************************************************\
