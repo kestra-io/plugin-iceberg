@@ -21,6 +21,9 @@ repositories {
     }
 }
 
+// Keep in sync with the AWS SDK version bundled in iceberg-aws-bundle for the Iceberg version used below.
+def awsSdkVersion = "2.54.17"
+
 final targetJavaVersion = JavaVersion.VERSION_21
 
 java {
@@ -96,6 +99,13 @@ dependencies {
 }
 
 configurations.all {
+    // Iceberg 1.12.0 is built against AWS SDK 2.54.x (see iceberg-aws-bundle); the Kestra platform BOM would otherwise
+    // downgrade the SDK modules to 2.42.0 and risk NoSuchMethodError in S3FileIO, STS, SigV4 and KMS code paths.
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == "software.amazon.awssdk") {
+            details.useVersion awsSdkVersion
+        }
+    }
     // SEC-0370: snappy-java comes via hadoop-common, remove once the Kestra platform ships >= 1.1.10.9.
     resolutionStrategy.force 'org.xerial.snappy:snappy-java:1.1.10.12'
 }
