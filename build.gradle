@@ -21,6 +21,9 @@ repositories {
     }
 }
 
+// Keep in sync with the AWS SDK version bundled in iceberg-aws-bundle for the Iceberg version used below.
+def awsSdkVersion = "2.54.17"
+
 final targetJavaVersion = JavaVersion.VERSION_21
 
 java {
@@ -54,12 +57,19 @@ dependencies {
     implementation platform("org.apache.iceberg:iceberg-bom:1.12.0")
     implementation "org.apache.iceberg:iceberg-api"
     implementation "org.apache.iceberg:iceberg-core"
-    implementation "org.apache.iceberg:iceberg-data"
-    implementation "org.apache.iceberg:iceberg-parquet"
     implementation "org.apache.iceberg:iceberg-aws"
-    implementation "org.apache.iceberg:iceberg-aws-bundle"
+    // S3FileIO only uses the sync Apache5 client, so the async Netty client and Netty itself are excluded.
+    ["s3", "sts", "kms", "sso"].each { module ->
+        implementation("software.amazon.awssdk:${module}") {
+            exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+            exclude group: "io.netty"
+        }
+    }
+    implementation "software.amazon.awssdk:apache5-client"
+    // Was bundled by iceberg-aws-bundle; keeps `http-client.type: urlconnection` working.
+    implementation "software.amazon.awssdk:url-connection-client"
 
-    // Minimal Hadoop support with aggressive exclusions for Parquet/Hive compatibility
+    // hadoop-common only for the Hadoop Configuration used by HadoopFileIO; transitive deps excluded to keep the JAR small
     implementation("org.apache.hadoop:hadoop-common:3.5.0") {
         exclude group: "org.apache.hadoop", module: "hadoop-hdfs"
         exclude group: "org.apache.hadoop", module: "hadoop-hdfs-client"
@@ -74,6 +84,13 @@ dependencies {
         exclude group: "ch.qos.reload4j", module: "reload4j"
         exclude group: "org.eclipse.jetty"
         exclude group: "com.sun.jersey"
+        exclude group: "org.glassfish.jersey"
+        exclude group: "org.glassfish.jersey.core"
+        exclude group: "org.glassfish.jersey.containers"
+        exclude group: "org.bouncycastle"
+        exclude group: "io.netty"
+        exclude group: "com.jcraft", module: "jsch"
+        exclude group: "dnsjava", module: "dnsjava"
         exclude group: "org.apache.kerby"
         exclude group: "org.apache.curator"
         exclude group: "org.apache.zookeeper"
@@ -82,7 +99,14 @@ dependencies {
 }
 
 configurations.all {
-    // SEC-0370: snappy-java comes via parquet-hadoop and hadoop-common, remove once the Kestra platform ships >= 1.1.10.9.
+    // Iceberg 1.12.0 is built against AWS SDK 2.54.x (see iceberg-aws-bundle); the Kestra platform BOM would otherwise
+    // downgrade the SDK modules to 2.42.0 and risk NoSuchMethodError in S3FileIO, STS, SigV4 and KMS code paths.
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == "software.amazon.awssdk") {
+            details.useVersion awsSdkVersion
+        }
+    }
+    // SEC-0370: snappy-java comes via hadoop-common, remove once the Kestra platform ships >= 1.1.10.9.
     resolutionStrategy.force 'org.xerial.snappy:snappy-java:1.1.10.12'
 }
 
