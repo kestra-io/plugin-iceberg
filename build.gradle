@@ -55,13 +55,18 @@ dependencies {
     implementation "org.apache.iceberg:iceberg-api"
     implementation "org.apache.iceberg:iceberg-core"
     implementation "org.apache.iceberg:iceberg-aws"
-    implementation "software.amazon.awssdk:s3"
-    implementation "software.amazon.awssdk:sts"
-    implementation "software.amazon.awssdk:kms"
-    implementation "software.amazon.awssdk:sso"
+    // S3FileIO only uses the sync Apache5 client, so the async Netty client and Netty itself are excluded.
+    ["s3", "sts", "kms", "sso"].each { module ->
+        implementation("software.amazon.awssdk:${module}") {
+            exclude group: "software.amazon.awssdk", module: "netty-nio-client"
+            exclude group: "io.netty"
+        }
+    }
     implementation "software.amazon.awssdk:apache5-client"
+    // Was bundled by iceberg-aws-bundle; keeps `http-client.type: urlconnection` working.
+    implementation "software.amazon.awssdk:url-connection-client"
 
-    // Minimal Hadoop support with aggressive exclusions for Parquet/Hive compatibility
+    // hadoop-common only for the Hadoop Configuration used by HadoopFileIO; transitive deps excluded to keep the JAR small
     implementation("org.apache.hadoop:hadoop-common:3.5.0") {
         exclude group: "org.apache.hadoop", module: "hadoop-hdfs"
         exclude group: "org.apache.hadoop", module: "hadoop-hdfs-client"
