@@ -107,7 +107,7 @@ configurations.all {
         }
     }
     // SEC-0370: snappy-java comes via hadoop-common, remove once the Kestra platform ships >= 1.1.10.9.
-    resolutionStrategy.force 'org.xerial.snappy:snappy-java:1.1.10.12'
+    resolutionStrategy.force 'org.xerial.snappy:snappy-java:1.1.10.13'
 }
 
 
