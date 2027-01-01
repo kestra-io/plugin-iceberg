@@ -34,6 +34,10 @@ catalogConfig:
   warehouse: "analytics"
 ```
 
+For Apache Polaris, set `warehouse` to the Polaris catalog name, for example `kestra_demo`.
+For OAuth2 client credentials, set `rest.auth.type` to `oauth2`, set `oauth2-server-uri` to the Polaris token endpoint
+(for example, `https://polaris.example.com/api/catalog/v1/oauth/tokens`), and set `scope` to `PRINCIPAL_ROLE:ALL`.
+
 ## Tasks
 
 The plugin provides five catalog tasks in `io.kestra.plugin.iceberg.catalog`:
